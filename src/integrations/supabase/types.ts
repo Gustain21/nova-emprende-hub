@@ -24,6 +24,7 @@ export type Database = {
           id: string
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           app_name: string
@@ -58,16 +59,17 @@ export type Database = {
           current_day: number | null
           current_view: string | null
           progress: number
-          responses: Json
+          responses: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_day?: number | null
           current_view?: string | null
           progress?: number
-          responses?: Json
+          responses?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
@@ -76,7 +78,7 @@ export type Database = {
           current_day?: number | null
           current_view?: string | null
           progress?: number
-          responses?: Json
+          responses?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -89,6 +91,7 @@ export type Database = {
           id: string
           included_product_id: string
         }
+        ComputedFields: never
         Insert: {
           bundle_product_id: string
           created_at?: string
@@ -130,6 +133,7 @@ export type Database = {
           subject: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -156,19 +160,20 @@ export type Database = {
       }
       dashboard_fin_progress: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           updated_at?: string
           user_id: string
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           updated_at?: string
           user_id?: string
@@ -184,6 +189,7 @@ export type Database = {
           worker_token: string
           worker_url: string | null
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string | null
           id?: boolean
@@ -220,8 +226,9 @@ export type Database = {
           recipient: string
           sent_at: string | null
           status: string
-          template_data: Json
+          template_data: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           claim_token?: string | null
@@ -239,7 +246,7 @@ export type Database = {
           recipient: string
           sent_at?: string | null
           status?: string
-          template_data?: Json
+          template_data?: NonNullable<Json>
         }
         Update: {
           attempts?: number
@@ -258,7 +265,7 @@ export type Database = {
           recipient?: string
           sent_at?: string | null
           status?: string
-          template_data?: Json
+          template_data?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -273,6 +280,7 @@ export type Database = {
           source_purchase_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_type?: string
           active?: boolean
@@ -321,6 +329,7 @@ export type Database = {
           storage_path: string
           version: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -353,23 +362,24 @@ export type Database = {
       }
       guia_progress: {
         Row: {
-          completed: Json
+          completed: NonNullable<Json>
           created_at: string
-          favorites: Json
+          favorites: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          completed?: Json
+          completed?: NonNullable<Json>
           created_at?: string
-          favorites?: Json
+          favorites?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          completed?: Json
+          completed?: NonNullable<Json>
           created_at?: string
-          favorites?: Json
+          favorites?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -394,6 +404,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accept_immediate_access?: boolean
           accept_refunds?: boolean
@@ -452,6 +463,7 @@ export type Database = {
           provider_payment_id: string
           purchase_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           adjustment_type: string
@@ -490,18 +502,19 @@ export type Database = {
           event_id: string | null
           event_type: string | null
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           provider: string
           provider_payment_id: string | null
           reason: string
           resolved: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id?: string | null
           event_type?: string | null
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           provider?: string
           provider_payment_id?: string | null
           reason: string
@@ -512,7 +525,7 @@ export type Database = {
           event_id?: string | null
           event_type?: string | null
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           provider?: string
           provider_payment_id?: string | null
           reason?: string
@@ -522,19 +535,20 @@ export type Database = {
       }
       planner_progress: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           updated_at?: string
           user_id: string
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           updated_at?: string
           user_id?: string
@@ -578,6 +592,7 @@ export type Database = {
           tax_category: string | null
           tax_rate_hint: number | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -660,6 +675,7 @@ export type Database = {
           id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -702,6 +718,7 @@ export type Database = {
           total_amount: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           attribution?: Json | null
@@ -800,7 +817,7 @@ export type Database = {
           recipient: string
           sent_at: string | null
           status: string
-          template_data: Json
+          template_data: NonNullable<Json>
         }[]
         SetofOptions: {
           from: "*"
@@ -810,14 +827,20 @@ export type Database = {
         }
       }
       claim_purchases_by_email: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           claimed_count: number
           entitlements_granted: number
         }[]
       }
-      email_outbox_retry_tick: { Args: never; Returns: undefined }
-      email_outbox_wake: { Args: never; Returns: undefined }
+      email_outbox_retry_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      email_outbox_wake: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       find_auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
       finish_email_outbox: {
         Args: {
