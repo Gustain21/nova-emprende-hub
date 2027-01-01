@@ -250,7 +250,32 @@ const PagarProducto = () => {
             </div>
           )}
 
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="brand-card">
+          {success && (
+            <section aria-labelledby="postpayment-title" className="brand-card space-y-5">
+              <CheckCircle2 className="w-8 h-8 text-brand-orange" aria-hidden="true" />
+              <h1 id="postpayment-title" className="text-3xl font-black text-foreground">Gracias por tu compra</h1>
+              <p className="text-muted-foreground">
+                El acceso se habilita cuando recibimos la confirmación del pago de Paddle; puede tardar unos minutos.
+                Este regreso desde el pago no confirma por sí solo que el acceso ya esté activo. No vuelvas a pagar.
+              </p>
+              <ol className="list-decimal pl-6 space-y-3 text-muted-foreground">
+                <li>Entra en Acceso clientes con el mismo correo que indicaste en el formulario de compra.</li>
+                <li>Si aún no tienes cuenta, pulsa «Crear cuenta», regístrate con ese correo y verifica tu cuenta desde el mensaje de confirmación antes de entrar.</li>
+                <li>En tu área de clientes, abre «Mis productos» y selecciona el producto comprado. Para obtener el PDF del ebook u otros archivos incluidos, abre «Descargas» y pulsa «Descargar».</li>
+              </ol>
+              <Button variant="cta" size="xl" className="h-auto min-h-14 w-full max-w-full min-w-0 whitespace-normal px-4 py-3" asChild>
+                <a href="https://editorialnovaemprende.com/login">Ir a Acceso clientes</a>
+              </Button>
+              <p className="text-sm text-muted-foreground">
+                Si no llega el correo de acceso o de confirmación, revisa spam y promociones.
+                Si el producto no aparece tras entrar con el correo usado al comprar, escribe a{" "}
+                <a href="mailto:hola@editorialnovaemprende.com" className="text-brand-orange hover:underline">hola@editorialnovaemprende.com</a>{" "}
+                indicando la referencia de compra, sin enviar contraseñas ni datos de tarjeta.
+              </p>
+            </section>
+          )}
+
+          {!success && <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="brand-card">
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-brand-orange mb-4">
               <span className="inline-block w-2 h-2 rounded-full bg-brand-orange" />
               Pago seguro · Paddle
@@ -389,7 +414,7 @@ const PagarProducto = () => {
               <ShieldCheck className="w-4 h-4 text-brand-orange" />
               Pago seguro · Paddle
             </div>
-          </motion.div>
+          </motion.div>}
         </div>
       </main>
       <Footer />

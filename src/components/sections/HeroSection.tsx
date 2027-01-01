@@ -150,6 +150,13 @@ const HeroSection = () => {
                 </div>
               </div>
 
+              <Button variant="cta" size="xl" className="mt-5 h-auto min-h-14 w-full max-w-full min-w-0 whitespace-normal px-4 py-3 text-center" asChild>
+                <Link to="/pagar/el-big-bang-de-los-negocios">
+                  <span className="min-w-0">Comprar el ebook</span>
+                  <ArrowRight className="w-5 h-5 shrink-0" />
+                </Link>
+              </Button>
+
               <p className="mt-4 text-[11px] text-muted-foreground text-center">
                 Los impuestos y moneda final pueden ajustarse en el checkout según tu país.
               </p>

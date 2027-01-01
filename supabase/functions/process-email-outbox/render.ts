@@ -3,7 +3,7 @@
 export const FROM = "NOVA EMPRENDE <noreply@notify.editorialnovaemprende.com>";
 export const REPLY_TO = "hola@editorialnovaemprende.com";
 export const CONTACT_INBOX = "hola@editorialnovaemprende.com";
-export const CUSTOMER_AREA_URL = "https://editorialnovaemprende.com/clientes";
+export const CUSTOMER_AREA_URL = "https://editorialnovaemprende.com/login";
 
 export function esc(v: unknown): string {
   return String(v ?? "")
@@ -39,11 +39,15 @@ export function renderPurchaseAccess(d: { productName: string }) {
   const subject = `Tu acceso a ${product} está listo`.slice(0, 180).replace(/[\r\n]+/g, " ");
   const html = shell(subject, `
 <h1 style="font-size:20px;margin:0 0 16px">¡Gracias por tu compra!</h1>
-<p style="line-height:1.6">Tu acceso a <strong>${esc(product)}</strong> ya está disponible en tu área de clientes.</p>
-<p style="line-height:1.6">Inicia sesión con este mismo correo electrónico para verlo.</p>
-<p style="margin:28px 0"><a href="${CUSTOMER_AREA_URL}" style="background:#E8733C;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;display:inline-block">Ir a mi área de clientes</a></p>
-<p style="font-size:13px;color:#555">Si tienes cualquier duda, responde a este correo.</p>`);
-  const text = `¡Gracias por tu compra!\nTu acceso a ${product} ya está disponible.\nInicia sesión con este correo en ${CUSTOMER_AREA_URL}`;
+<p style="line-height:1.6">Hemos recibido tu compra de <strong>${esc(product)}</strong>. El acceso está asociado al correo que indicaste al comprar, al que hemos enviado este mensaje.</p>
+<ol style="padding-left:24px;line-height:1.6">
+<li>Entra en Acceso clientes con ese mismo correo. Si aún no tienes cuenta, pulsa «Crear cuenta», regístrate con el correo usado al comprar y verifica tu cuenta desde el mensaje de confirmación antes de entrar.</li>
+<li>En tu área de clientes, abre «Mis productos» y selecciona el producto comprado.</li>
+<li>Para obtener el PDF del ebook u otros archivos incluidos, abre «Descargas» y pulsa «Descargar». Las herramientas web se abren desde el producto.</li>
+</ol>
+<p style="margin:28px 0"><a href="${CUSTOMER_AREA_URL}" style="background:#E8733C;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;display:inline-block">Ir a Acceso clientes</a></p>
+<p style="font-size:13px;color:#555">Si no llega el mensaje de confirmación, revisa spam y promociones. Si tu producto no aparece o necesitas ayuda, responde a este correo o escribe a ${esc(REPLY_TO)} indicando la referencia de compra. No vuelvas a pagar.</p>`);
+  const text = `¡Gracias por tu compra!\nHemos recibido tu compra de ${product}. El acceso está asociado al correo usado al comprar, al que hemos enviado este mensaje.\n1. Entra en Acceso clientes: ${CUSTOMER_AREA_URL} con ese mismo correo. Si aún no tienes cuenta, pulsa «Crear cuenta», regístrate con el correo usado al comprar y verifica tu cuenta desde el mensaje de confirmación antes de entrar.\n2. Abre «Mis productos» y selecciona el producto comprado.\n3. Para obtener el PDF del ebook u otros archivos incluidos, abre «Descargas» y pulsa «Descargar». Las herramientas web se abren desde el producto.\nSi no llega el mensaje de confirmación, revisa spam y promociones. Si tu producto no aparece o necesitas ayuda, responde a este correo o escribe a ${REPLY_TO} indicando la referencia de compra. No vuelvas a pagar.`;
   return { subject, html, text };
 }
 

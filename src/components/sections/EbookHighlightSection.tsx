@@ -131,6 +131,12 @@ const EbookHighlightSection = () => {
                 <p className="text-xs text-foreground leading-snug">Ebook en PDF con 15 capítulos y ejercicios</p>
               </div>
             </div>
+            <Button variant="cta" size="xl" className="mt-5 h-auto min-h-14 w-full max-w-full min-w-0 whitespace-normal px-4 py-3 text-center" asChild>
+              <Link to="/pagar/el-big-bang-de-los-negocios">
+                <span className="min-w-0">Comprar el ebook</span>
+                <ArrowRight className="w-5 h-5 shrink-0" />
+              </Link>
+            </Button>
           </motion.div>
         </div>
       </div>

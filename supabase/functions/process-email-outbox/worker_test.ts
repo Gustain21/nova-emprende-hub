@@ -54,7 +54,8 @@ Deno.test("snapshot existente pero compra reembolsada: no se envía", async () =
 Deno.test("compra pagada: enlace al área de clientes, sin descargas", async () => {
   const { deps, sent } = mkDeps([purchaseRow()]);
   await processBatch(deps);
-  assertStringIncludes(sent[0].m.html, "https://editorialnovaemprende.com/clientes");
+  assertStringIncludes(sent[0].m.html, "https://editorialnovaemprende.com/login");
+  assertEquals([...sent[0].m.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ["https://editorialnovaemprende.com/login"]);
   assert(!/download|storage|token=/i.test(sent[0].m.html));
 });
 

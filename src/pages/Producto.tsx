@@ -123,6 +123,46 @@ const Producto = () => {
   const methodLink = methodLinks[product.id];
 
 
+  const purchaseBlock = (
+    <>
+      {/* Offer Badge — siempre que el ebook aparece */}
+      {isEbook && <EbookOfferBadge className="mb-6" />}
+
+      {/* Pricing */}
+      <div className="flex items-baseline gap-3 mb-4">
+        <LocalizedPrice
+          priceId={priceId}
+          fallbackEur={product.price}
+          className="text-4xl md:text-5xl font-black text-brand-orange"
+        />
+        {originalPrice != null && (
+          <span className="text-xl text-muted-foreground line-through">
+            antes {formatByCurrency(originalPrice, currencyCode)}
+          </span>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground mb-6">
+        Los impuestos y moneda final pueden ajustarse en el checkout según tu país.
+      </p>
+
+      {/* CTA */}
+      <Button variant={isEbook ? "cta" : "hero"} size="xl" className={isEbook ? "h-auto min-h-14 w-full max-w-full min-w-0 whitespace-normal px-4 py-3 mb-6" : "w-full sm:w-auto mb-6"} asChild>
+        <Link to={`/pagar/${product.slug}`}>
+          <span className="min-w-0">{isEbook ? "Comprar el ebook" : "Comprar ahora"}</span>
+          <ExternalLink className="w-5 h-5" />
+        </Link>
+      </Button>
+
+      {productVideos[product.id] && (
+        <a href="#video" className="block w-fit -mt-4 mb-6 text-sm font-medium text-brand-sand underline-offset-4 hover:text-brand-orange hover:underline transition-colors">
+          Ver vídeo
+        </a>
+      )}
+
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <Seo
@@ -162,6 +202,7 @@ const Producto = () => {
                   {typeBadge[product.type].label}
                 </span>
               </div>
+              {isEbook && <div className="mt-6 min-w-0">{purchaseBlock}</div>}
             </motion.div>
 
             {/* Info */}
@@ -184,40 +225,7 @@ const Producto = () => {
                 {product.longDescription}
               </p>
 
-              {/* Offer Badge — siempre que el ebook aparece */}
-              {isEbook && <EbookOfferBadge className="mb-6" />}
-
-              {/* Pricing */}
-              <div className="flex items-baseline gap-3 mb-4">
-                <LocalizedPrice
-                  priceId={priceId}
-                  fallbackEur={product.price}
-                  className="text-4xl md:text-5xl font-black text-brand-orange"
-                />
-                {originalPrice != null && (
-                  <span className="text-xl text-muted-foreground line-through">
-                    antes {formatByCurrency(originalPrice, currencyCode)}
-                  </span>
-                )}
-              </div>
-
-              <p className="text-xs text-muted-foreground mb-6">
-                Los impuestos y moneda final pueden ajustarse en el checkout según tu país.
-              </p>
-
-              {/* CTA */}
-              <Button variant="hero" size="xl" className="w-full sm:w-auto mb-6" asChild>
-                <Link to={`/pagar/${product.slug}`}>
-                  Comprar ahora
-                  <ExternalLink className="w-5 h-5" />
-                </Link>
-              </Button>
-
-              {productVideos[product.id] && (
-                <a href="#video" className="block w-fit -mt-4 mb-6 text-sm font-medium text-brand-sand underline-offset-4 hover:text-brand-orange hover:underline transition-colors">
-                  Ver vídeo
-                </a>
-              )}
+              {!isEbook && purchaseBlock}
 
               {/* Trust signals */}
               <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
@@ -337,12 +345,14 @@ const Producto = () => {
               Empieza hoy con <span className="text-brand-orange font-semibold">{product.title}</span> y transforma tu manera de emprender.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button variant="hero" size="xl" asChild>
-                <Link to={`/pagar/${product.slug}`}>
-                  Comprar por {formattedPrice || formatByCurrency(catalogPriceFor(product, currencyCode), currencyCode)}
-                  <ExternalLink className="w-5 h-5" />
-                </Link>
-              </Button>
+              {!isEbook && (
+                <Button variant="hero" size="xl" asChild>
+                  <Link to={`/pagar/${product.slug}`}>
+                    Comprar por {formattedPrice || formatByCurrency(catalogPriceFor(product, currencyCode), currencyCode)}
+                    <ExternalLink className="w-5 h-5" />
+                  </Link>
+                </Button>
+              )}
               <Button variant="heroOutline" size="lg" asChild>
                 <Link to="/#packs">Ver Packs con descuento</Link>
               </Button>

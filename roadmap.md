@@ -14,3 +14,8 @@
 - Nota: las versiones desplegadas de las funciones no son verificables con las lecturas disponibles (fechas de fuente ≠ despliegue); ETag ≠ SHA-256 y metadatos/bytes no prueban contenido actual.
 
 - [x] Correos de acceso en español desde notify.authmail.editorialnovaemprende.com (dominio activo, hook desplegado 12/11/2026)
+
+## Ajuste ebook solicitado 01/01/2027
+- [x] Compra directa bajo las portadas de Inicio, Ebook y ficha, sin duplicar CTA en la ficha.
+- [x] Instrucciones postpago y correo de acceso según las pantallas reales.
+- [x] 170 pruebas web y 33 de servidor; visual 390/1280 px y destinos sin pagar. Solo process-email-outbox desplegada; frontend sin publicar. Comparación con 093c0f5 revisada.
