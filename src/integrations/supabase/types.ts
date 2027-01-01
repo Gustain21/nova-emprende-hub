@@ -185,6 +185,7 @@ export type Database = {
           activated_at: string | null
           id: boolean
           provider: string
+          sale_notifications_since: string
           updated_at: string
           worker_token: string
           worker_url: string | null
@@ -194,6 +195,7 @@ export type Database = {
           activated_at?: string | null
           id?: boolean
           provider?: string
+          sale_notifications_since?: string
           updated_at?: string
           worker_token?: string
           worker_url?: string | null
@@ -202,6 +204,7 @@ export type Database = {
           activated_at?: string | null
           id?: boolean
           provider?: string
+          sale_notifications_since?: string
           updated_at?: string
           worker_token?: string
           worker_url?: string | null
@@ -841,6 +844,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      enqueue_sale_notification: {
+        Args: {
+          p_occurred_at: string
+          p_purchase_id: string
+          p_totals: Json
+          p_transaction_id: string
+        }
+        Returns: string
+      }
       find_auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
       finish_email_outbox: {
         Args: {
@@ -908,6 +920,7 @@ export type Database = {
         Args: { p_product_id: string; p_user_id: string }
         Returns: undefined
       }
+      sale_access_status: { Args: { p_purchase_id: string }; Returns: string }
       set_email_outbox_payload: {
         Args: { p_claim_token: string; p_id: string; p_payload: Json }
         Returns: Json

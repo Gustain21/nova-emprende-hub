@@ -46,3 +46,42 @@ export function renderPurchaseAccess(d: { productName: string }) {
   const text = `¡Gracias por tu compra!\nTu acceso a ${product} ya está disponible.\nInicia sesión con este correo en ${CUSTOMER_AREA_URL}`;
   return { subject, html, text };
 }
+
+export interface SaleTotals { currency: string | null; total: string | null; tax: string | null; fee: string | null; earnings: string | null }
+export interface SaleData {
+  productName: string; reference: string; date: string; access: string;
+  sale?: SaleTotals | null; payout?: SaleTotals | null;
+}
+
+const ACCESS_LABEL: Record<string, string> = {
+  active: "Activo",
+  pending_claim: "Pendiente: se activará cuando el comprador entre con su correo verificado",
+  incomplete: "Incompleto: requiere revisión",
+  refunded: "Retirado: compra reembolsada",
+};
+
+/** Importes de Paddle en unidad mínima (EUR/USD, 2 decimales). Lo que falta no se inventa. */
+const money = (minor: string | null | undefined, currency: string | null | undefined) =>
+  minor == null || !currency ? "No disponible" : `${(Number(minor) / 100).toFixed(2).replace(".", ",")} ${currency}`;
+
+/** Aviso interno de venta. Sin datos del comprador ni enlaces. */
+export function renderSale(d: SaleData) {
+  const product = d.productName || "Producto";
+  const date = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", dateStyle: "long", timeStyle: "short" })
+    .format(new Date(d.date));
+  const block = (t?: SaleTotals | null): [string, string][] => [
+    ["Importe", money(t?.total, t?.currency)], ["Impuestos", money(t?.tax, t?.currency)],
+    ["Comisión de Paddle", money(t?.fee, t?.currency)], ["Neto", money(t?.earnings, t?.currency)],
+  ];
+  const rows: [string, string][] = [
+    ["Producto", product], ["Fecha (Madrid)", date], ["Referencia", d.reference], ...block(d.sale),
+    ...(d.payout && d.payout.currency !== d.sale?.currency
+      ? block(d.payout).map(([k, v]): [string, string] => [`${k} (liquidación)`, v]) : []),
+    ["Acceso del comprador", ACCESS_LABEL[d.access] ?? "No disponible"],
+  ];
+  const subject = `Venta confirmada: ${product}`.slice(0, 180).replace(/[\r\n]+/g, " ");
+  const html = shell(subject, `
+<h1 style="font-size:20px;margin:0 0 16px">Venta confirmada</h1>
+${rows.map(([k, v]) => `<p style="margin:6px 0"><strong>${esc(k)}:</strong> ${esc(v)}</p>`).join("\n")}`);
+  return { subject, html, text: `Venta confirmada\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}` };
+}

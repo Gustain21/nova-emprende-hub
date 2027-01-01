@@ -92,6 +92,7 @@ Deno.serve(async (req) => {
 
   try {
     const result = await handlePaddleEvent(event, {
+      live: paddleEnv === "live",
       rpc: (fn, args) => supabase.rpc(fn, args) as any,
       findProductIdBySlug: async (slug) => {
         const { data, error } = await supabase.from("products").select("id").eq("slug", slug).maybeSingle();

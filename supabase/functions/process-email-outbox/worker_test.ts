@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { backoffSeconds, classify, processBatch, type Deps, type OutboxRow, type Payload } from "./worker.ts";
-import { esc, renderContact, renderPurchaseAccess } from "./render.ts";
+import { esc, renderContact, renderPurchaseAccess, renderSale } from "./render.ts";
 
 function mkDeps(rows: OutboxRow[], over: Partial<Deps> = {}) {
   const finished: any[] = []; const sent: any[] = []; const saved: Record<string, Payload> = {};
@@ -10,6 +10,7 @@ function mkDeps(rows: OutboxRow[], over: Partial<Deps> = {}) {
     finish: async (id, t, o, e, p, r) => { finished.push({ id, t, o, e, p, r }); return o; },
     getContact: async () => ({ name: "Ana", email: "ana@x.test", subject: "Hola", message: "<script>x</script>", created_at: "t" }),
     getPurchase: async () => ({ status: "paid", email: "buyer@x.test", product_name: "Ebook" }),
+    getSale: async () => ({ product_name: "Pack Impulso", purchased_at: "2027-01-05T23:30:00Z", access: "active" }),
     send: async (m, k) => { sent.push({ m, k }); return { ok: true, status: 200, id: "re_1" }; },
     log: () => {},
     ...over,
@@ -106,4 +107,44 @@ Deno.test("escape HTML y asunto sin saltos", () => {
   const c = renderContact({ name: "<b>", email: "e", subject: "a\r\nBcc: x", message: "m" });
   assert(!c.subject.includes("\n")); assert(!c.html.includes("<b>"));
   assert(!renderPurchaseAccess({ productName: "<img src=x>" }).html.includes("<img"));
+});
+
+const totals = {
+  sale: { currency: "EUR", total: "1999", tax: "347", fee: "147", earnings: "1505" },
+  payout: { currency: "USD", total: "2066", tax: "359", fee: "152", earnings: "1555" },
+};
+const saleRow = (): OutboxRow => ({ id: "3", kind: "sale_notification", idempotency_key: "sale-notify-txn_1", recipient: "hola@editorialnovaemprende.com", template_data: { purchase_id: "b", transaction_id: "txn_1", occurred_at: "2027-01-05T23:30:00Z", totals }, attempts: 1, claim_token: "tok3", payload: null });
+
+Deno.test("aviso de venta: fecha de Madrid, monedas de Paddle, acceso y sin datos personales ni enlaces", async () => {
+  const { deps, sent } = mkDeps([saleRow()]);
+  await processBatch(deps);
+  assertEquals(sent[0].k, "sale-notify-txn_1");
+  assertEquals(sent[0].m.to, "hola@editorialnovaemprende.com");
+  const t = sent[0].m.text;
+  for (const x of ["Producto: Pack Impulso", "6 de enero de 2027", "0:30", "Referencia: txn_1", "Importe: 19,99 EUR", "Impuestos: 3,47 EUR",
+    "Comisión de Paddle: 1,47 EUR", "Neto: 15,05 EUR", "Neto (liquidación): 15,55 USD", "Acceso del comprador: Activo"]) assertStringIncludes(t, x);
+  assert(!/href|https?:|buyer@x\.test/i.test(sent[0].m.html + t));
+});
+
+Deno.test("aviso de venta: importes ausentes => No disponible; acceso pendiente se dice", () => {
+  const t = renderSale({ productName: "E", reference: "r", date: "2027-01-05T10:00:00Z", access: "pending_claim", sale: { ...totals.sale, fee: null, earnings: null }, payout: null }).text;
+  assertStringIncludes(t, "Comisión de Paddle: No disponible"); assertStringIncludes(t, "Neto: No disponible");
+  assertStringIncludes(t, "Acceso del comprador: Pendiente"); assert(!t.includes("liquidación"));
+});
+
+Deno.test("fallo del aviso de venta no afecta al comprador, que va primero; el reintento repite cuerpo y clave", async () => {
+  const { deps, sent, finished, saved } = mkDeps([saleRow(), purchaseRow()]);
+  deps.send = async (m, k) => { sent.push({ m, k }); return k.startsWith("sale-") ? { ok: false, status: 503 } : { ok: true, status: 200 }; };
+  await processBatch(deps);
+  assertEquals(sent.map((s) => s.k), ["purchase-access-b", "sale-notify-txn_1"]);
+  assertEquals(finished.map((f) => f.o), ["sent", "retry"]);
+  deps.claim = async () => [{ ...saleRow(), attempts: 2, claim_token: "tok4", payload: saved["3"] }];
+  deps.getSale = async () => { throw new Error("no debe releer"); };
+  await processBatch(deps);
+  assertEquals(sent[2], sent[1]);
+});
+
+Deno.test("aviso de venta nunca sale a otro destinatario", async () => {
+  const { deps, sent } = mkDeps([{ ...saleRow(), recipient: "otro@x.test" }]);
+  await processBatch(deps); assertEquals(sent.length, 0);
 });

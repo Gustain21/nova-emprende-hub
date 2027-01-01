@@ -88,7 +88,8 @@ Deno.serve(async (req) => {
     }
 
 
-    // Optional auth (user_id si hay sesión)
+    // La sesión solo sirve para vincular el consentimiento, y solo si su email es el del
+    // formulario. Nunca decide quién recibe el acceso ni viaja a Paddle.
     let userId: string | null = null;
     const authHeader = req.headers.get("Authorization");
     if (authHeader?.startsWith("Bearer ") && anonKey) {
@@ -98,7 +99,8 @@ Deno.serve(async (req) => {
         });
         const token = authHeader.replace("Bearer ", "");
         const { data } = await supaUser.auth.getClaims(token);
-        userId = (data?.claims?.sub as string) ?? null;
+        const sessionEmail = String(data?.claims?.email ?? "").trim().toLowerCase();
+        userId = sessionEmail === email ? ((data?.claims?.sub as string) ?? null) : null;
       } catch (_) {
         userId = null;
       }
@@ -155,7 +157,6 @@ Deno.serve(async (req) => {
           product_id: product.id,
           product_slug: product.slug,
           buyer_email: email,
-          user_id: userId,
           country: country ?? "",
           currency,
           source: "public_pagar_checkout",

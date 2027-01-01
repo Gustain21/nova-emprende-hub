@@ -78,6 +78,13 @@
       "when": 1791659410638,
       "tag": "0010_activate_email_delivery_cutover",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798824089377,
+      "tag": "0011_purchase_owner_by_email_and_sale_notice",
+      "breakpoints": true
     }
   ]
 }

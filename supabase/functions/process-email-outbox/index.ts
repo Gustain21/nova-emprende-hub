@@ -90,6 +90,15 @@ Deno.serve(async (req) => {
         if (error) throw new Error(`purchase: ${error.message}`);
         return data ? { status: data.status, email: data.email, product_name: (data as any).products?.name ?? null } : null;
       },
+      getSale: async (id) => {
+        const { data, error } = await supabase.from("purchases")
+          .select("purchased_at,products(name)").eq("id", id).maybeSingle();
+        if (error) throw new Error(`sale: ${error.message}`);
+        if (!data) return null;
+        const { data: access, error: accErr } = await supabase.rpc("sale_access_status", { p_purchase_id: id });
+        if (accErr) throw new Error(`sale access: ${accErr.message}`);
+        return { product_name: (data as any).products?.name ?? null, purchased_at: data.purchased_at, access: String(access ?? "") };
+      },
       send: resendSend,
       log: (m, meta) => console.log(`[email-outbox] ${m}`, meta ?? {}),
     });

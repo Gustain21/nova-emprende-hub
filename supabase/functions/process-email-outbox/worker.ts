@@ -3,7 +3,7 @@
 // - Snapshot: el cuerpo se construye UNA vez y se guarda; los reintentos reutilizan el mismo
 //   cuerpo con la misma Idempotency-Key (Resend rechaza cuerpo distinto con la misma clave).
 // - Pago y destinatario se revalidan en cada intento, aparte del snapshot.
-import { CONTACT_INBOX, FROM, REPLY_TO, renderContact, renderPurchaseAccess } from "./render.ts";
+import { CONTACT_INBOX, FROM, REPLY_TO, renderContact, renderPurchaseAccess, renderSale } from "./render.ts";
 
 export interface Payload { from: string; to: string; reply_to: string; subject: string; html: string; text: string }
 export interface OutboxRow {
@@ -18,6 +18,7 @@ export interface Deps {
   finish: (id: string, token: string, outcome: Outcome, error: string | null, providerId: string | null, retrySeconds: number) => Promise<string>;
   getContact: (id: string) => Promise<{ name: string; email: string; subject: string; message: string; created_at: string } | null>;
   getPurchase: (id: string) => Promise<{ status: string; email: string | null; product_name: string | null } | null>;
+  getSale: (id: string) => Promise<{ product_name: string | null; purchased_at: string; access: string } | null>;
   send: (msg: Payload, idempotencyKey: string) => Promise<SendResult>;
   log: (msg: string, meta?: Record<string, unknown>) => void;
 }
@@ -36,7 +37,7 @@ export function classify(r: SendResult): Outcome {
 }
 
 /** Revalidación en cada intento (no depende del snapshot). */
-async function check(row: OutboxRow, deps: Deps): Promise<{ skip?: string; purchase?: any; contact?: any }> {
+async function check(row: OutboxRow, deps: Deps): Promise<{ skip?: string; purchase?: any; contact?: any; sale?: any }> {
   if (row.kind === "contact_notification") {
     if (row.recipient.toLowerCase() !== CONTACT_INBOX) return { skip: "destinatario no permitido" };
     if (row.payload) return {};
@@ -50,18 +51,32 @@ async function check(row: OutboxRow, deps: Deps): Promise<{ skip?: string; purch
     if (!p.email || p.email.toLowerCase() !== row.recipient.toLowerCase()) return { skip: "email de la compra no coincide" };
     return { purchase: p };
   }
+  if (row.kind === "sale_notification") {
+    if (row.recipient.toLowerCase() !== CONTACT_INBOX) return { skip: "destinatario no permitido" };
+    if (row.payload) return {};
+    const s = await deps.getSale(String(row.template_data?.purchase_id ?? ""));
+    return s ? { sale: s } : { skip: "venta inexistente" };
+  }
   return { skip: `tipo desconocido: ${row.kind}` };
 }
 
-function buildPayload(row: OutboxRow, c: { purchase?: any; contact?: any }): Payload {
+function buildPayload(row: OutboxRow, c: { purchase?: any; contact?: any; sale?: any }): Payload {
   const r = row.kind === "contact_notification"
     ? renderContact({ ...c.contact, createdAt: c.contact.created_at })
+    : row.kind === "sale_notification"
+    ? renderSale({
+        productName: c.sale.product_name ?? "", reference: String(row.template_data?.transaction_id ?? ""),
+        date: row.template_data?.occurred_at ?? c.sale.purchased_at, access: c.sale.access,
+        sale: row.template_data?.totals?.sale, payout: row.template_data?.totals?.payout,
+      })
     : renderPurchaseAccess({ productName: c.purchase.product_name ?? "" });
   return { from: FROM, to: row.recipient.toLowerCase(), reply_to: REPLY_TO, ...r };
 }
 
 export async function processBatch(deps: Deps, limit = 10) {
-  const rows = await deps.claim(limit);
+  // Los avisos internos van al final: nunca retrasan la entrega al comprador del mismo lote.
+  const internal = (r: OutboxRow) => Number(r.kind === "sale_notification");
+  const rows = (await deps.claim(limit)).sort((a, b) => internal(a) - internal(b));
   const summary: Record<string, number> = { claimed: rows.length, sent: 0, retry: 0, failed: 0, skipped: 0, not_leased: 0, finish_error: 0 };
   for (const row of rows) {
     let outcome: Outcome; let err: string | null = null; let pid: string | null = null; let retry = backoffSeconds(row.attempts);

@@ -9,6 +9,8 @@ export type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data:
 export interface Deps {
   rpc: Rpc;
   findProductIdBySlug: (slug: string) => Promise<string | null>;
+  /** true solo con PADDLE_ENVIRONMENT=live; el aviso interno de venta no existe en sandbox. */
+  live?: boolean;
   log?: (msg: string, meta?: Record<string, unknown>) => void;
 }
 
@@ -26,6 +28,21 @@ export const minorToMajor = (raw: unknown): number | null => {
   const n = Number(raw);
   return Number.isFinite(n) ? n / 100 : null;
 };
+
+const minorStr = (v: unknown) => (/^-?\d+$/.test(String(v ?? "")) ? String(v) : null);
+const cleanTotals = (t: any, fallbackCurrency?: unknown) => {
+  const currency = String(t?.currency_code ?? fallbackCurrency ?? "").toUpperCase();
+  return {
+    currency: /^[A-Z]{3}$/.test(currency) ? currency : null,
+    total: minorStr(t?.total), tax: minorStr(t?.tax), fee: minorStr(t?.fee), earnings: minorStr(t?.earnings),
+  };
+};
+
+/** Solo importes y monedas de Paddle (unidad mínima). Ningún dato del comprador. */
+export const saleTotals = (data: any) => ({
+  sale: cleanTotals(data?.details?.totals, data?.currency_code),
+  payout: data?.details?.payout_totals ? cleanTotals(data.details.payout_totals) : null,
+});
 
 export async function handlePaddleEvent(event: any, deps: Deps): Promise<Record<string, unknown>> {
   const log = deps.log ?? (() => {});
@@ -53,21 +70,17 @@ export async function handlePaddleEvent(event: any, deps: Deps): Promise<Record<
     const email = String(custom?.buyer_email || data?.customer?.email || data?.billing_details?.email || "")
       .trim().toLowerCase() || null;
 
-    let userId: string | null = custom?.user_id || null;
-    if (!userId && email) {
-      userId = (await call(deps, "find_auth_user_id_by_email", { p_email: email })) ?? null;
-    }
-
     const attribution = sanitizeAttribution(custom);
     const totals = data?.details?.totals ?? {};
     const amount = minorToMajor(totals?.total ?? totals?.grand_total);
     const currency = data?.currency_code ?? totals?.currency_code ?? null;
 
     // Registro + concesión atómicos en la BD (mismo bloqueo de fila que el reembolso).
+    // El titular lo resuelve la RPC por email verificado; custom.user_id se ignora siempre.
     const rows = await call(deps, "record_paddle_payment", {
       p_transaction_id: transactionId,
       p_product_id: productId,
-      p_user_id: userId,
+      p_user_id: null,
       p_email: email,
       p_amount: amount,
       p_currency: currency,
@@ -77,7 +90,27 @@ export async function handlePaddleEvent(event: any, deps: Deps): Promise<Record<
     });
     const row = Array.isArray(rows) ? rows[0] : rows;
     if (!row?.purchase_id) throw new WebhookError("record_paddle_payment sin purchase_id");
+    if (!email) {
+      // Sin email nadie podría reclamarla: pago guardado y a reconciliación manual.
+      await call(deps, "record_paddle_deadletter", {
+        p_event_id: event?.event_id ?? null, p_event_type: eventType,
+        p_transaction_id: transactionId, p_reason: "missing_buyer_email", p_payload: event,
+      });
+    }
     log("pago registrado", { eventType, status: row.purchase_status, granted: !!row.granted });
+
+    // Aviso interno: paso aparte, con compra, acceso y correo del comprador ya confirmados.
+    // Si no se puede encolar => 500 y Paddle reintenta; todo lo anterior es idempotente.
+    if (deps.live && eventType === "transaction.completed" && row.purchase_status !== "blocked_product_mismatch") {
+      const at = new Date(event?.occurred_at ?? "");
+      const notice = await call(deps, "enqueue_sale_notification", {
+        p_transaction_id: transactionId,
+        p_purchase_id: row.purchase_id,
+        p_occurred_at: Number.isNaN(at.getTime()) ? null : at.toISOString(),
+        p_totals: saleTotals(data),
+      });
+      log("aviso de venta", { result: notice });
+    }
     return { received: true, purchase_status: row.purchase_status, granted: !!row.granted };
   }
 
