@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Seo from "@/components/Seo";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, ShieldCheck, AlertTriangle, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,7 @@ function extractPtxnFromUrl(url: string | undefined | null): string | null {
 
 const PagarProducto = () => {
   const { slug } = useParams<{ slug: string }>();
+  const { search } = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
   // País/moneda: misma resolución compartida que precios, Price IDs y analítica.
@@ -62,14 +63,14 @@ const PagarProducto = () => {
   // Cancelled / success derive EXCLUSIVELY from current URL
   const { cancelled, success, urlPtxn } = useMemo(() => {
     if (typeof window === "undefined") return { cancelled: false, success: false, urlPtxn: null as string | null };
-    const sp = new URLSearchParams(window.location.search);
+    const sp = new URLSearchParams(search);
     const p = sp.get("payment");
     return {
       cancelled: p === "cancelled" || p === "canceled",
       success: p === "success",
       urlPtxn: sp.get("_ptxn") || sp.get("ptxn"),
     };
-  }, []);
+  }, [search]);
 
   // No prefill: buyerEmail must come exclusively from manual input.
 
@@ -92,6 +93,7 @@ const PagarProducto = () => {
   // Auto-open Paddle if URL contains _ptxn and is not a cancelled/success return
   useEffect(() => {
     if (autoOpenedRef.current) return;
+    if (!slug) return;
     if (!urlPtxn) return;
     if (cancelled || success) return;
     autoOpenedRef.current = true;
@@ -99,13 +101,13 @@ const PagarProducto = () => {
     (async () => {
       try {
         console.log("[pagar] opening Paddle checkout from _ptxn");
-        await openPaddleCheckout(urlPtxn);
+        await openPaddleCheckout(urlPtxn, { productSlug: slug });
       } catch (e: any) {
         console.error("[pagar] error opening from _ptxn", e);
         setError(e?.message || "Error abriendo Paddle Checkout.");
       }
     })();
-  }, [urlPtxn, cancelled, success]);
+  }, [urlPtxn, cancelled, success, slug]);
 
   const displayName = dbProduct?.name ?? localProduct?.title ?? "Producto";
   const displayDescription = dbProduct?.description ?? localProduct?.description ?? "";
@@ -113,6 +115,7 @@ const PagarProducto = () => {
   const hasPaddle = !!dbProduct?.paddle_price_id;
 
   const handleContinue = async () => {
+    if (success) return;
     setError(null);
     if (!dbProduct) return setError("Producto no disponible.");
     if (!hasPaddle) return setError("Este producto no tiene Paddle configurado.");
@@ -197,7 +200,7 @@ const PagarProducto = () => {
       if (transactionId) {
         // Pasa el email validado del formulario para precargarlo en el checkout
         // (fuente de verdad para el webhook sigue siendo la transacción del backend).
-        await openPaddleCheckout(transactionId, { customerEmail: emailToSend });
+        await openPaddleCheckout(transactionId, { customerEmail: emailToSend, productSlug: slug });
         setSubmitting(false);
         return;
       }

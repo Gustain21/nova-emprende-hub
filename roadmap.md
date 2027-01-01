@@ -16,6 +16,7 @@
 - [x] Correos de acceso en español desde notify.authmail.editorialnovaemprende.com (dominio activo, hook desplegado 12/11/2026)
 
 ## Ajuste ebook solicitado 01/01/2027
+- [x] Retorno postpago con successUrl limpia en formulario y _ptxn: 181 pruebas de regresión + 14 específicas reejecutadas, navegador 390/1280 px en Preview y build local, GET del catálogo con la configuración pública incorporada (200, 10 activos); sin publicación ni transacciones reales.
 - [x] Compra directa bajo las portadas de Inicio, Ebook y ficha, sin duplicar CTA en la ficha.
 - [x] Instrucciones postpago y correo de acceso según las pantallas reales.
 - [x] 170 pruebas web y 33 de servidor; visual 390/1280 px y destinos sin pagar. Solo process-email-outbox desplegada; frontend sin publicar. Comparación con 093c0f5 revisada.
