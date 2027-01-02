@@ -16,7 +16,7 @@ const Privacidad = () => {
               Política de <span className="text-brand-orange">privacidad</span>
             </h1>
             <p className="text-lg text-muted-foreground leading-relaxed mb-12 max-w-3xl">
-              Última actualización: 6 de agosto de 2026
+              Última actualización: 2 de enero de 2027
             </p>
 
             <div className="border border-border rounded-2xl p-8 md:p-12 space-y-10 text-muted-foreground">
@@ -54,6 +54,9 @@ const Privacidad = () => {
                 </ul>
                 <p>Los datos concretos tratados dependerán de las funciones que utilice el usuario.</p>
                 <p>
+                  Si marca la casilla opcional de invitación en una compra, conservamos como prueba de ese permiso el correo electrónico indicado al comprar, la referencia de la transacción, la fecha de registro y el texto de la casilla aceptada. El permiso queda vinculado únicamente a esa transacción y a ese correo.
+                </p>
+                <p>
                   Editorial Nova Emprende no solicita los datos completos de las tarjetas utilizadas para realizar una compra. El pago se realiza a través de Paddle.
                 </p>
               </section>
@@ -70,13 +73,22 @@ const Privacidad = () => {
                   <strong className="text-foreground">Compras, licencias y acceso a productos:</strong> para identificar los productos adquiridos y permitir al usuario acceder a ellos. La base jurídica es la ejecución de la relación derivada de la adquisición y uso del producto.
                 </p>
                 <p>
+                  <strong className="text-foreground">Correo transaccional de acceso:</strong> tras la confirmación del pago, enviamos el correo necesario para explicar cómo acceder al producto o pack comprado. Forma parte de la ejecución del contrato (artículo 6.1.b del RGPD); no requiere aceptar una invitación comercial.
+                </p>
+                <p>
+                  <strong className="text-foreground">Invitación opcional al catálogo:</strong> solo con su consentimiento (artículo 6.1.a del RGPD), incluimos una única invitación a descubrir otros libros y herramientas en el mismo correo de acceso de esa compra, no en un correo adicional. La casilla «Quiero que el correo de acceso incluya una invitación a conocer otros productos de Nova Emprende» está desmarcada por defecto y es opcional. No marcarla no condiciona el pago, el correo transaccional ni el acceso al producto.
+                </p>
+                <p>
+                  Este permiso no supone el alta en listas, newsletters ni envíos comerciales periódicos, no se extiende a otras compras y no se aplica retroactivamente a compras anteriores. Si falta el permiso o no podemos comprobarlo, omitimos la invitación sin bloquear el acceso.
+                </p>
+                <p>
                   <strong className="text-foreground">Cumplimiento de obligaciones legales:</strong> determinados datos podrán conservarse o tratarse cuando resulte necesario para cumplir obligaciones legales aplicables.
                 </p>
                 <p>
                   <strong className="text-foreground">Seguridad y prevención de usos indebidos:</strong> podrán tratarse los datos técnicos razonablemente necesarios para proteger la plataforma, las cuentas y los derechos de Editorial Nova Emprende y de sus usuarios.
                 </p>
                 <p>
-                  Editorial Nova Emprende no utilizará el correo del usuario para enviar newsletters o comunicaciones comerciales periódicas simplemente por haberse registrado o realizado una compra, salvo que exista una base jurídica válida para hacerlo.
+                  Registrarse o comprar no supone suscribirse a newsletters ni a comunicaciones comerciales periódicas. El permiso opcional descrito aquí solo autoriza la invitación en el correo de acceso de esa compra.
                 </p>
               </section>
 
@@ -111,7 +123,28 @@ const Privacidad = () => {
                   Paddle se identifica expresamente debido a su intervención directa en las transacciones.
                 </p>
                 <p>
+                  Lovable Cloud aloja los datos de cuenta, compras y acceso, así como la prueba del permiso opcional. Para enviar el correo de acceso utilizamos Resend mediante la infraestructura de Lovable: recibe el destinatario y el contenido del mensaje, que incluye la invitación solo cuando existe el permiso de esa compra. No utilizamos este permiso para suscribir al comprador a una lista. Puede consultar la{" "}
+                  <a href="https://resend.com/legal/privacy-policy/" target="_blank" rel="noopener noreferrer" className="text-brand-orange hover:underline">política de privacidad de Resend</a>.
+                </p>
+                <p>
                   Para mostrar los precios en la moneda adecuada, el navegador consulta al proveedor country.is (api.country.is) el país asociado a la dirección IP de la conexión, únicamente para seleccionar la moneda. Ese proveedor recibe la IP para devolver solo el código del país; Editorial Nova Emprende no almacena la dirección IP y solo guarda en el navegador el país resultante durante 24 horas.
+                </p>
+                <p>
+                  La cuenta utiliza los datos necesarios para iniciar sesión y mantenerla en el navegador. Además, nuestro panel de cookies guarda las preferencias durante 180 días y comunica la elección a Google Consent Mode. Google Tag Manager se carga cuando se acepta la categoría analítica o de marketing; el sitio comunica a su capa de datos páginas y acciones comerciales solo con consentimiento analítico, sin incluir datos personales en esos eventos.
+                </p>
+                <p>
+                  <strong className="text-foreground">Estadísticas de visitas de Lovable:</strong> Lovable recoge estos datos para nosotros. Su{" "}
+                  <a href="https://lovable.dev/privacy" target="_blank" rel="noopener noreferrer" className="text-brand-orange hover:underline">política de privacidad</a>{" "}
+                  explica cómo los trata. Esta analítica no usa cookies, no almacena nada en el dispositivo del visitante, no conserva direcciones IP y no identifica a los visitantes.
+                </p>
+                <p>
+                  Registra las páginas visitadas, la procedencia de las visitas, el país, el navegador, el sistema operativo y el tipo de dispositivo, el tiempo de permanencia, la velocidad de carga, los errores y los clics en botones y enlaces. Los datos detallados se conservan durante 90 días y los resúmenes diarios durante un año.
+                </p>
+                <p>
+                  Pedimos primero su elección en el panel de cookies: los clics y otras acciones se registran solo después de aceptar. Si su navegador envía una señal de Control Global de Privacidad, nunca los registramos. Contamos las estadísticas básicas de visitas para todos los visitantes, sea cual sea su elección en el panel de cookies: páginas visitadas, tiempo en la página, velocidad de carga y errores. Esto no usa cookies ni le identifica.
+                </p>
+                <p>
+                  Nuestro proveedor de alojamiento establece una cookie estrictamente necesaria. Garantiza que cada página que cargue proceda de la misma versión del sitio. No contiene información sobre usted y caduca en un plazo máximo de 7 días.
                 </p>
               </section>
 
@@ -133,6 +166,9 @@ const Privacidad = () => {
                 <p>
                   El usuario podrá solicitar la eliminación de su cuenta, sin perjuicio de aquellos datos cuya conservación resulte legalmente necesaria.
                 </p>
+                <p>
+                  La prueba del permiso de invitación se conserva durante el tiempo necesario para incluir esa única invitación y, después, únicamente mientras sea necesario acreditar el consentimiento, cumplir obligaciones legales o atender responsabilidades y posibles reclamaciones, conforme al criterio general anterior. Su conservación posterior no autoriza nuevos envíos comerciales. Si retira el permiso, solo conservaremos la evidencia que resulte necesaria para esas obligaciones o responsabilidades.
+                </p>
               </section>
 
               <section className="space-y-4">
@@ -148,6 +184,11 @@ const Privacidad = () => {
                 </ul>
                 <p>
                   También podrá retirar un consentimiento previamente otorgado cuando el tratamiento se base en dicho consentimiento, sin afectar a la licitud del tratamiento anterior a su retirada.
+                </p>
+                <p>
+                  Para retirar el permiso de invitación u oponerse a esa finalidad, puede escribir gratuitamente a{" "}
+                  <a href="mailto:hola@editorialnovaemprende.com" className="text-brand-orange hover:underline">hola@editorialnovaemprende.com</a>,{" "}
+                  por ejemplo con el asunto «No quiero invitaciones», indicando el correo utilizado al comprar y, si la tiene, la referencia de la compra. No necesita darse de baja de ninguna lista. La retirada no afecta al pago, al correo necesario de acceso ni al producto adquirido; no tiene efectos retroactivos ni puede retirar una invitación que ya se haya enviado.
                 </p>
                 <p>
                   Para ejercer estos derechos puede escribir a{" "}
