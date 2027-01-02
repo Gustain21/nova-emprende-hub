@@ -3,7 +3,7 @@
 // - Snapshot: el cuerpo se construye UNA vez y se guarda; los reintentos reutilizan el mismo
 //   cuerpo con la misma Idempotency-Key (Resend rechaza cuerpo distinto con la misma clave).
 // - Pago y destinatario se revalidan en cada intento, aparte del snapshot.
-import { CONTACT_INBOX, FROM, REPLY_TO, renderContact, renderPurchaseAccess, renderSale } from "./render.ts";
+import { CONTACT_INBOX, FROM, REPLY_TO, renderContact, renderPurchaseAccess, renderSale, type PurchasedItem } from "./render.ts";
 
 export interface Payload { from: string; to: string; reply_to: string; subject: string; html: string; text: string }
 export interface OutboxRow {
@@ -12,12 +12,18 @@ export interface OutboxRow {
 }
 export type Outcome = "sent" | "retry" | "failed" | "skipped";
 export interface SendResult { ok: boolean; status: number; id?: string; error?: string; retryAfter?: number }
+export interface PurchaseInfo {
+  status: string; email: string | null; product_name: string | null;
+  slug?: string | null; kind?: string | null; items?: PurchasedItem[]; reference?: string | null;
+}
 export interface Deps {
   claim: (limit: number) => Promise<OutboxRow[]>;
   savePayload: (id: string, token: string, payload: Payload) => Promise<Payload | null>;
   finish: (id: string, token: string, outcome: Outcome, error: string | null, providerId: string | null, retrySeconds: number) => Promise<string>;
   getContact: (id: string) => Promise<{ name: string; email: string; subject: string; message: string; created_at: string } | null>;
-  getPurchase: (id: string) => Promise<{ status: string; email: string | null; product_name: string | null } | null>;
+  getPurchase: (id: string) => Promise<PurchaseInfo | null>;
+  /** ¿Hay permiso de invitación guardado para esta transacción Y este correo? */
+  hasPromoConsent: (transactionId: string, email: string) => Promise<boolean>;
   getSale: (id: string) => Promise<{ product_name: string | null; purchased_at: string; access: string } | null>;
   send: (msg: Payload, idempotencyKey: string) => Promise<SendResult>;
   log: (msg: string, meta?: Record<string, unknown>) => void;
@@ -49,7 +55,12 @@ async function check(row: OutboxRow, deps: Deps): Promise<{ skip?: string; purch
     if (!p) return { skip: "compra inexistente" };
     if (!PAID_STATES.has(p.status)) return { skip: `compra no pagada (${p.status})` };
     if (!p.email || p.email.toLowerCase() !== row.recipient.toLowerCase()) return { skip: "email de la compra no coincide" };
-    return { purchase: p };
+    if (row.payload) return { purchase: p };
+    // La invitación es accesoria: sin permiso, o si no se puede leer, el correo sale sin ella.
+    let promo = false;
+    try { promo = !!p.reference && (await deps.hasPromoConsent(p.reference, p.email.toLowerCase())) === true; }
+    catch { deps.log("permiso de invitación no legible; se omite", { id: row.id }); }
+    return { purchase: { ...p, promo } };
   }
   if (row.kind === "sale_notification") {
     if (row.recipient.toLowerCase() !== CONTACT_INBOX) return { skip: "destinatario no permitido" };
@@ -69,7 +80,10 @@ function buildPayload(row: OutboxRow, c: { purchase?: any; contact?: any; sale?:
         date: row.template_data?.occurred_at ?? c.sale.purchased_at, access: c.sale.access,
         sale: row.template_data?.totals?.sale, payout: row.template_data?.totals?.payout,
       })
-    : renderPurchaseAccess({ productName: c.purchase.product_name ?? "" });
+    : renderPurchaseAccess({
+        productName: c.purchase.product_name ?? "", slug: c.purchase.slug, kind: c.purchase.kind,
+        items: c.purchase.items, reference: c.purchase.reference, promo: c.purchase.promo,
+      });
   return { from: FROM, to: row.recipient.toLowerCase(), reply_to: REPLY_TO, ...r };
 }
 

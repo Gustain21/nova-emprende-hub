@@ -10,6 +10,7 @@ function mkDeps(rows: OutboxRow[], over: Partial<Deps> = {}) {
     finish: async (id, t, o, e, p, r) => { finished.push({ id, t, o, e, p, r }); return o; },
     getContact: async () => ({ name: "Ana", email: "ana@x.test", subject: "Hola", message: "<script>x</script>", created_at: "t" }),
     getPurchase: async () => ({ status: "paid", email: "buyer@x.test", product_name: "Ebook" }),
+    hasPromoConsent: async () => false,
     getSale: async () => ({ product_name: "Pack Impulso", purchased_at: "2027-01-05T23:30:00Z", access: "active" }),
     send: async (m, k) => { sent.push({ m, k }); return { ok: true, status: 200, id: "re_1" }; },
     log: () => {},
@@ -148,4 +149,53 @@ Deno.test("fallo del aviso de venta no afecta al comprador, que va primero; el r
 Deno.test("aviso de venta nunca sale a otro destinatario", async () => {
   const { deps, sent } = mkDeps([{ ...saleRow(), recipient: "otro@x.test" }]);
   await processBatch(deps); assertEquals(sent.length, 0);
+});
+
+const pack = { status: "paid", email: "buyer@x.test", product_name: "Pack Impulso", slug: "pack-impulso", kind: "bundle", reference: "txn_9",
+  items: [{ name: "El Big Bang de los Negocios", kind: "ebook" }, { name: "La Guía de Prompts", kind: "app" }, { name: "Plan Financiero", kind: "excel" }] };
+const INVITE = "Descubre otros libros y herramientas para tu proyecto";
+
+Deno.test("correo de compra: asunto, botón, cuenta nueva/existente, soporte con referencia", () => {
+  const r = renderPurchaseAccess({ productName: "Dashboard Financiero", slug: "dashboard-financiero", kind: "app", reference: "txn_9" });
+  assertEquals(r.subject, "Gracias por tu compra en Nova Emprende · Cómo acceder a Dashboard Financiero");
+  assertStringIncludes(r.html, ">Acceder a mi compra</a>");
+  for (const body of [r.html, r.text]) for (const x of ["https://editorialnovaemprende.com/login", "«Crear cuenta»", "este mismo correo", "spam", "«Mis productos»",
+    "«Abrir herramienta»", "hola@editorialnovaemprende.com", "txn_9", "no vuelvas a pagar"]) assertStringIncludes(body, x);
+  assert(!/Descargar|Descargas/.test(r.text)); // una app no ofrece descargas
+});
+
+Deno.test("instrucciones según lo comprado: PDF, Excel y cada producto del pack", () => {
+  assertStringIncludes(renderPurchaseAccess({ productName: "E", kind: "ebook" }).text, "guardar el PDF");
+  assertStringIncludes(renderPurchaseAccess({ productName: "X", kind: "excel" }).text, "archivo de Excel");
+  const t = renderPurchaseAccess({ productName: "Pack", kind: "bundle", items: pack.items }).text;
+  assertStringIncludes(t, "El pack no aparece con su nombre");
+  assertStringIncludes(t, "- El Big Bang de los Negocios: pulsa «Descargar» para guardar el PDF");
+  assertStringIncludes(t, "- La Guía de Prompts: pulsa «Abrir herramienta»");
+});
+
+Deno.test("invitación: solo con permiso de esa transacción y ese correo", async () => {
+  const asked: string[][] = [];
+  const yes = mkDeps([purchaseRow()], { getPurchase: async () => pack, hasPromoConsent: async (t, e) => { asked.push([t, e]); return true; } });
+  await processBatch(yes.deps);
+  assertEquals(asked, [["txn_9", "buyer@x.test"]]);
+  for (const b of [yes.sent[0].m.html, yes.sent[0].m.text]) { assertStringIncludes(b, INVITE); assertStringIncludes(b, "https://editorialnovaemprende.com/#ecosistema"); assertStringIncludes(b, "No quiero invitaciones".replace(/ /g, b.startsWith("<") ? "%20" : " ")); }
+  const no = mkDeps([purchaseRow()], { getPurchase: async () => pack });
+  await processBatch(no.deps);
+  assert(!(no.sent[0].m.html + no.sent[0].m.text).includes(INVITE)); assert(!/invitaci/i.test(no.sent[0].m.text));
+});
+
+Deno.test("permiso ilegible: el acceso se envía igualmente, sin invitación", async () => {
+  const { deps, sent, finished } = mkDeps([purchaseRow()], { getPurchase: async () => pack, hasPromoConsent: async () => { throw new Error("db"); } });
+  await processBatch(deps);
+  assertEquals(finished[0].o, "sent"); assert(!sent[0].m.html.includes(INVITE));
+});
+
+Deno.test("reintento con permiso: mismo cuerpo y clave, sin volver a consultar el permiso", async () => {
+  let asked = 0;
+  const { deps, sent, saved } = mkDeps([purchaseRow()], { getPurchase: async () => pack, hasPromoConsent: async () => { asked++; return true; } });
+  deps.send = async (m, k) => { sent.push({ m, k }); return { ok: false, status: 503 }; };
+  await processBatch(deps);
+  deps.claim = async () => [{ ...purchaseRow(), attempts: 2, claim_token: "tok9", payload: saved["2"] }];
+  await processBatch(deps);
+  assertEquals(sent[0], sent[1]); assertEquals(asked, 1);
 });

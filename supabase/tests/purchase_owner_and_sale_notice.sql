@@ -74,3 +74,10 @@ select pg_temp.eq(sale_access_status((select id from purchases where provider_pa
 
 select pg_temp.eq(has_function_privilege(r, f, 'execute'), false, r||' no ejecuta '||split_part(f,'(',1))
 from unnest(array['anon','authenticated']) r, unnest(array['enqueue_sale_notification(text,uuid,timestamptz,jsonb)','sale_access_status(uuid)','record_paddle_payment(text,uuid,uuid,text,numeric,text,uuid,jsonb,text)']) f;
+
+-- Permiso de invitación: uno por transacción, invisible para el navegador.
+insert into purchase_promo_consents (transaction_id, email, consent_text) values ('t_diff','compra@x.test','x');
+insert into purchase_promo_consents (transaction_id, email, consent_text) values ('t_diff','otra@x.test','x') on conflict do nothing;
+select pg_temp.eq((select string_agg(email, ',') from purchase_promo_consents where transaction_id='t_diff'), 'compra@x.test', 'invitación: un permiso por transacción');
+select pg_temp.eq(has_table_privilege(r, 'purchase_promo_consents', p), false, r||' sin '||p||' en permisos de invitación')
+from unnest(array['anon','authenticated']) r, unnest(array['select','insert','update','delete']) p;

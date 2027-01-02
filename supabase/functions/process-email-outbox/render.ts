@@ -34,20 +34,93 @@ ${d.createdAt ? `<p style="margin:4px 0"><strong>Recibido:</strong> ${esc(d.crea
   return { subject, html, text };
 }
 
-export function renderPurchaseAccess(d: { productName: string }) {
+export interface PurchasedItem { name: string; kind: string }
+export interface PurchaseAccessData {
+  productName: string; slug?: string | null; kind?: string | null; items?: PurchasedItem[];
+  /** Referencia de Paddle (txn_…), para que soporte localice la compra. */
+  reference?: string | null;
+  /** Solo true con permiso expreso guardado para esta misma transacción y correo. */
+  promo?: boolean;
+}
+
+export const CATALOG_URL = "https://editorialnovaemprende.com/#ecosistema";
+const OPT_OUT_URL = `mailto:${REPLY_TO}?subject=${encodeURIComponent("No quiero invitaciones")}`;
+
+const THANKS: Record<string, string> = {
+  "el-big-bang-de-los-negocios": "Ojalá te ayude a ordenar tu idea y a convertir tus primeras decisiones en un plan de empresa.",
+  "bitacora-del-capitan": "Ojalá te acompañe, paso a paso, a llevar el método del libro a tu propio proyecto.",
+  "guia-de-prompts": "Ojalá te ayude a usar la inteligencia artificial como apoyo para crear, planificar y mejorar tu proyecto.",
+  "dashboard-financiero": "Ojalá te ayude a ver con claridad las ventas, los gastos y los márgenes de tu proyecto.",
+  "planner-ejecucion-90-dias": "Ojalá te ayude a convertir tus objetivos en acciones concretas durante los próximos 90 días.",
+  "plan-financiero-infoproducto": "Ojalá te ayude a poner en orden los números de tu infoproducto.",
+  "plan-financiero-ecommerce": "Ojalá te ayude a poner en orden los costes, los márgenes y la inversión de tu tienda.",
+  "pack-base": "Ojalá sea un buen punto de partida para comprender el método y empezar a aplicarlo.",
+  "pack-impulso": "Ojalá te ayude a avanzar con más claridad: método, acción, inteligencia artificial y control financiero.",
+  "pack-dominio": "Ojalá te acompañe en todo el camino: método, ejecución, planificación, inteligencia artificial y control financiero.",
+};
+
+// Botones y secciones tal y como aparecen en el área de clientes (ProductoPrivado.tsx).
+const HOW: Record<string, string> = {
+  ebook: "pulsa «Descargar» para guardar el PDF",
+  excel: "pulsa «Descargar» para guardar el archivo de Excel",
+  app: "pulsa «Abrir herramienta»; se usa en el navegador, sin instalar nada",
+};
+const HOW_ANY = "pulsa «Descargar» si es un archivo o «Abrir herramienta» si es una herramienta web";
+
+export function renderPurchaseAccess(d: PurchaseAccessData) {
   const product = d.productName || "tu compra";
-  const subject = `Tu acceso a ${product} está listo`.slice(0, 180).replace(/[\r\n]+/g, " ");
-  const html = shell(subject, `
-<h1 style="font-size:20px;margin:0 0 16px">¡Gracias por tu compra!</h1>
-<p style="line-height:1.6">Hemos recibido tu compra de <strong>${esc(product)}</strong>. El acceso está asociado al correo que indicaste al comprar, al que hemos enviado este mensaje.</p>
-<ol style="padding-left:24px;line-height:1.6">
-<li>Entra en Acceso clientes con ese mismo correo. Si aún no tienes cuenta, pulsa «Crear cuenta», regístrate con el correo usado al comprar y verifica tu cuenta desde el mensaje de confirmación antes de entrar.</li>
-<li>En tu área de clientes, abre «Mis productos» y selecciona el producto comprado.</li>
-<li>Para obtener el PDF del ebook u otros archivos incluidos, abre «Descargas» y pulsa «Descargar». Las herramientas web se abren desde el producto.</li>
-</ol>
-<p style="margin:28px 0"><a href="${CUSTOMER_AREA_URL}" style="background:#E8733C;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;display:inline-block">Ir a Acceso clientes</a></p>
-<p style="font-size:13px;color:#555">Si no llega el mensaje de confirmación, revisa spam y promociones. Si tu producto no aparece o necesitas ayuda, responde a este correo o escribe a ${esc(REPLY_TO)} indicando la referencia de compra. No vuelvas a pagar.</p>`);
-  const text = `¡Gracias por tu compra!\nHemos recibido tu compra de ${product}. El acceso está asociado al correo usado al comprar, al que hemos enviado este mensaje.\n1. Entra en Acceso clientes: ${CUSTOMER_AREA_URL} con ese mismo correo. Si aún no tienes cuenta, pulsa «Crear cuenta», regístrate con el correo usado al comprar y verifica tu cuenta desde el mensaje de confirmación antes de entrar.\n2. Abre «Mis productos» y selecciona el producto comprado.\n3. Para obtener el PDF del ebook u otros archivos incluidos, abre «Descargas» y pulsa «Descargar». Las herramientas web se abren desde el producto.\nSi no llega el mensaje de confirmación, revisa spam y promociones. Si tu producto no aparece o necesitas ayuda, responde a este correo o escribe a ${REPLY_TO} indicando la referencia de compra. No vuelvas a pagar.`;
+  const subject = `Gracias por tu compra en Nova Emprende · Cómo acceder a ${product}`.slice(0, 180).replace(/[\r\n]+/g, " ");
+  const thanks = `Gracias por confiar en Nova Emprende y elegir ${product}. ${THANKS[d.slug ?? ""] ?? "Ojalá te ayude a dar el siguiente paso en tu proyecto."}`;
+  const items = d.items ?? [];
+  const isPack = d.kind === "bundle";
+  const hasFiles = isPack ? !items.length || items.some((i) => i.kind !== "app") : d.kind !== "app";
+
+  const account = [
+    ["Si ya tienes cuenta", "Pulsa «Acceder a mi compra» y entra con este mismo correo. Si no recuerdas la contraseña, usa «¿Olvidaste tu contraseña?»."],
+    ["Si es tu primera vez", "En esa misma página pulsa «Crear cuenta» y regístrate con este mismo correo. Te llegará otro mensaje, «Confirma tu correo — Nova Emprende»: pulsa «Confirmar correo» y después entra. Si no lo ves, revisa spam y promociones."],
+  ];
+  const where = isPack
+    ? "Abre «Mis productos» en el menú del área de clientes. El pack no aparece con su nombre: verás cada producto incluido por separado. Abre el que quieras y " + (items.length ? "sigue esta guía:" : HOW_ANY + ".")
+    : `Abre «Mis productos» en el menú del área de clientes, entra en ${product} y ${HOW[d.kind ?? ""] ?? HOW_ANY}.`;
+  const itemLines: [string, string][] = isPack ? items.map((i) => [i.name, HOW[i.kind] ?? HOW_ANY]) : [];
+  const filesNote = hasFiles ? "También tienes todos tus archivos reunidos en «Descargas»." : "";
+  const ref = d.reference ? `Referencia de tu compra: ${d.reference}` : "";
+  const support = `Si tu compra no aparece o algo no funciona, no vuelvas a pagar: responde a este correo o escribe a ${REPLY_TO}${d.reference ? " indicando la referencia" : ""} y lo resolvemos contigo.`;
+  const promoWhy = "Ves esta invitación porque la pediste al comprar. Vale solo para este correo: no te hemos suscrito a ninguna lista.";
+
+  const P = "margin:0 0 16px;font-size:16px;line-height:1.6";
+  const H2 = "font-size:17px;line-height:1.4;margin:28px 0 8px";
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title>
+<style>@media (max-width:480px){.pad{padding:24px 18px!important}.btn{display:block!important;text-align:center!important}}</style></head>
+<body style="margin:0;padding:0;background:#ffffff;font-family:Montserrat,Arial,sans-serif;color:#1a1a1a">
+<div style="display:none;max-height:0;overflow:hidden">Entra con este mismo correo y encuentra tu compra en «Mis productos».</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px"><tr><td class="pad" style="padding:32px 24px;text-align:left;word-break:break-word">
+<p style="font-family:'Playfair Display',Georgia,serif;font-size:20px;color:#E8733C;margin:0 0 24px">NOVA EMPRENDE</p>
+<h1 style="font-family:'Playfair Display',Georgia,serif;font-size:26px;line-height:1.3;margin:0 0 16px">Gracias por tu compra</h1>
+<p style="${P}">${esc(thanks)}</p>
+<p style="margin:24px 0"><a class="btn" href="${CUSTOMER_AREA_URL}" style="background:#E8733C;color:#1a1a1a;font-size:16px;font-weight:bold;text-decoration:none;padding:14px 26px;border-radius:999px;display:inline-block">Acceder a mi compra</a></p>
+${account.map(([t, b]) => `<h2 style="${H2}">${esc(t)}</h2>\n<p style="${P}">${esc(b)}</p>`).join("\n")}
+<h2 style="${H2}">Dónde está tu compra</h2>
+<p style="${P}">${esc(where)}</p>
+${itemLines.length ? `<ul style="margin:0 0 16px;padding-left:22px;font-size:16px;line-height:1.6">${itemLines.map(([n, h]) => `<li style="margin-bottom:6px"><strong>${esc(n)}</strong>: ${esc(h)}.</li>`).join("")}</ul>` : ""}
+${filesNote ? `<p style="${P}">${esc(filesNote)}</p>` : ""}
+<div style="margin-top:28px;padding:16px;background:#f6f2ee;border-radius:8px;font-size:14px;line-height:1.6">
+<strong>¿Necesitas ayuda?</strong><br>${esc(support)}${ref ? `<br><span style="color:#555555">${esc(ref)}</span>` : ""}</div>
+${d.promo ? `<div style="margin-top:28px;padding-top:20px;border-top:1px solid #e6dfda;font-size:14px;line-height:1.6">
+<a href="${CATALOG_URL}" style="color:#1a1a1a">Descubre otros libros y herramientas para tu proyecto</a>
+<p style="margin:8px 0 0;font-size:12px;color:#666666">${esc(promoWhy)} Si no quieres más invitaciones, <a href="${OPT_OUT_URL}" style="color:#666666">dínoslo por correo</a>.</p></div>` : ""}
+<p style="font-size:12px;color:#666666;margin:28px 0 0">Editorial Nova Emprende · ${esc(REPLY_TO)}</p>
+</td></tr></table></td></tr></table></body></html>`;
+
+  const text = [
+    "Gracias por tu compra", thanks, `Acceder a mi compra: ${CUSTOMER_AREA_URL}`,
+    ...account.map(([t, b]) => `${t.toUpperCase()}\n${b}`),
+    ["DÓNDE ESTÁ TU COMPRA", where, ...itemLines.map(([n, h]) => `- ${n}: ${h}.`), filesNote].filter(Boolean).join("\n"),
+    ["¿NECESITAS AYUDA?", support, ref].filter(Boolean).join("\n"),
+    ...(d.promo ? [`Descubre otros libros y herramientas para tu proyecto: ${CATALOG_URL}\n${promoWhy} Si no quieres más invitaciones, escribe a ${REPLY_TO} con el asunto «No quiero invitaciones».`] : []),
+    `Editorial Nova Emprende · ${REPLY_TO}`,
+  ].join("\n\n");
   return { subject, html, text };
 }
 

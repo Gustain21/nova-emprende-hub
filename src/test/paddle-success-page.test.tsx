@@ -85,4 +85,17 @@ describe("retorno postpago: solo instrucciones, nunca concesión ni reapertura",
     }));
     expect(mocks.invoke).toHaveBeenCalledTimes(1); // mock local, ninguna petición real
   });
+
+  it.each([false, true])("invitación opcional: desmarcada, no bloquea y envía %s", async (wanted) => {
+    mount();
+    const button = await screen.findByRole("button", { name: "Continuar al pago con paddle" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.change(screen.getByPlaceholderText("tu@email.com"), { target: { value: "fake@example.com" } });
+    const promo = screen.getByRole("checkbox", { name: /Quiero que el correo de acceso incluya una invitación/ });
+    expect(promo).not.toBeChecked();
+    for (const c of screen.getAllByRole("checkbox")) if (c !== promo || wanted) fireEvent.click(c);
+    fireEvent.click(button);
+    await waitFor(() => expect(mocks.open).toHaveBeenCalledTimes(1));
+    expect(mocks.invoke.mock.calls[0][1].body.promo_invitation).toBe(wanted);
+  });
 });

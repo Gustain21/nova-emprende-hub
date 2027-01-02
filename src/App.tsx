@@ -58,9 +58,29 @@ const LegacyAppRedirect = () => {
 };
 
 const ScrollToTop = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    // Enlaces directos a una sección (p. ej. /#ecosistema desde un correo).
+    const section = hash ? document.getElementById(hash.slice(1)) : null;
+    if (!section) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    // Las portadas de encima cargan después y desplazan la sección: se realinea unos
+    // segundos, salvo que la persona empiece a moverse por la página.
+    const align = new ResizeObserver(() => section.scrollIntoView());
+    align.observe(document.body);
+    const stop = () => align.disconnect();
+    const timer = window.setTimeout(stop, 4000);
+    const gestures = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    gestures.forEach((g) => window.addEventListener(g, stop, { once: true, passive: true }));
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+      gestures.forEach((g) => window.removeEventListener(g, stop));
+    };
+    // Solo al cambiar de página: dentro de la misma, el navegador ya sigue el ancla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
   return null;
 };

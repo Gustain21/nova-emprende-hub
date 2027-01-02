@@ -26,6 +26,10 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+// Debe ser idéntico al texto de la casilla en src/pages/PagarProducto.tsx.
+const PROMO_CONSENT_TEXT =
+  "Quiero que el correo de acceso incluya una invitación a conocer otros productos de Nova Emprende";
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 Deno.serve(async (req) => {
@@ -218,6 +222,19 @@ Deno.serve(async (req) => {
       if (consentErr) console.error("consent insert error", consentErr);
     } catch (e) {
       console.error("consent insert fatal", e);
+    }
+
+    // Permiso opcional de invitación: solo esta transacción y este correo. Accesorio: si falta
+    // o falla, el correo de acceso sale sin invitación y la compra sigue igual.
+    if (body?.promo_invitation === true && transaction_id) {
+      try {
+        const { error: promoErr } = await supabaseAdmin.from("purchase_promo_consents")
+          .insert({ transaction_id, email, consent_text: PROMO_CONSENT_TEXT })
+          .abortSignal(AbortSignal.timeout(3000));
+        if (promoErr) console.error("promo consent insert error", promoErr.code);
+      } catch (_) {
+        console.error("promo consent insert fatal");
+      }
     }
 
     return json({

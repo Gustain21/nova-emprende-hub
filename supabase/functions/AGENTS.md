@@ -1,0 +1,1 @@
+- Invitation permission lives in private purchase_promo_consents (key: Paddle transaction id, written by create-paddle-checkout, matched with the purchase email when process-email-outbox first renders); both sides fail open to "no invitation". Why: kept apart from legal_consents and payment so it can never affect either.

@@ -57,6 +57,8 @@ const PagarProducto = () => {
   const [submitting, setSubmitting] = useState(false);
   const [acceptLegal, setAcceptLegal] = useState(false);
   const [acceptDigital, setAcceptDigital] = useState(false);
+  // Opcional y desmarcada: vale solo para esta compra, nunca se recuerda.
+  const [promoInvitation, setPromoInvitation] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const autoOpenedRef = useRef(false);
 
@@ -77,6 +79,7 @@ const PagarProducto = () => {
 
   useEffect(() => {
     if (!slug) return;
+    setPromoInvitation(false);
     setLoadingProduct(true);
     supabase
       .from("products")
@@ -142,6 +145,7 @@ const PagarProducto = () => {
           slug: dbProduct.slug,
           email: emailToSend,
           country,
+          promo_invitation: promoInvitation,
           // Atribución saneada (UTM/origen) solo de la URL actual; no se guarda en el navegador.
           attribution: readAttribution(window.location.search),
           consent: {
@@ -359,6 +363,18 @@ const PagarProducto = () => {
                   la legislación aplicable.
                 </span>
 
+              </label>
+              <label className="flex items-start gap-3 cursor-pointer border-t border-border pt-3">
+                <input
+                  type="checkbox"
+                  checked={promoInvitation}
+                  onChange={(e) => setPromoInvitation(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[hsl(var(--brand-orange))]"
+                />
+                <span className="text-sm text-muted-foreground leading-relaxed">
+                  Quiero que el correo de acceso incluya una invitación a conocer otros productos de Nova Emprende
+                  <span className="block text-xs">Opcional. Solo para esta compra.</span>
+                </span>
               </label>
             </div>
 

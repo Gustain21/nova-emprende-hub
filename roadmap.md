@@ -20,3 +20,7 @@
 - [x] Compra directa bajo las portadas de Inicio, Ebook y ficha, sin duplicar CTA en la ficha.
 - [x] Instrucciones postpago y correo de acceso según las pantallas reales.
 - [x] 170 pruebas web y 33 de servidor; visual 390/1280 px y destinos sin pagar. Solo process-email-outbox desplegada; frontend sin publicar. Comparación con 093c0f5 revisada.
+
+## Correo único de compra 02/01/2027
+- [x] Correo de acceso renovado e invitación solo con permiso; funciones de correo y pago desplegadas.
+- [ ] Publicar la web (casilla opcional, salto al catálogo): espera la aprobación de Gustavo.

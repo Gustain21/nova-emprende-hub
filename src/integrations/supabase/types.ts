@@ -695,6 +695,28 @@ export type Database = {
         }
         Relationships: []
       }
+      purchase_promo_consents: {
+        Row: {
+          consent_text: string
+          created_at: string
+          email: string
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_text: string
+          created_at?: string
+          email: string
+          transaction_id: string
+        }
+        Update: {
+          consent_text?: string
+          created_at?: string
+          email?: string
+          transaction_id?: string
+        }
+        Relationships: []
+      }
       purchases: {
         Row: {
           amount: number | null

@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     const kind = body.test_send === "purchase" ? "purchase" : "contact";
     const r = kind === "contact"
       ? renderContact({ name: "Prueba interna", email: "prueba@example.test", subject: "Prueba de envío", message: "Prueba interna de NOVA EMPRENDE. Mensaje de prueba <b>escapado</b> & seguro." })
-      : renderPurchaseAccess({ productName: "El Big Bang de los Negocios (prueba)" });
+      : renderPurchaseAccess({ productName: "El Big Bang de los Negocios (prueba)", slug: "el-big-bang-de-los-negocios", kind: "ebook" });
     const res = await resendSend({ from: FROM, to: CONTACT_INBOX, reply_to: REPLY_TO, ...r }, `test-${kind}-${body.nonce ?? "1"}`);
     return json({ test: kind, ok: res.ok, status: res.status, id: res.id ?? null, error: res.ok ? null : res.error }, res.ok ? 200 : 502);
   }
@@ -86,9 +86,31 @@ Deno.serve(async (req) => {
       },
       getPurchase: async (id) => {
         const { data, error } = await supabase.from("purchases")
-          .select("status,email,products(name)").eq("id", id).maybeSingle();
+          .select("status,email,provider_payment_id,product_id,products(name,slug,product_type)").eq("id", id).maybeSingle();
         if (error) throw new Error(`purchase: ${error.message}`);
-        return data ? { status: data.status, email: data.email, product_name: (data as any).products?.name ?? null } : null;
+        if (!data) return null;
+        const product = (data as any).products;
+        let items: { name: string; kind: string }[] = [];
+        if (product?.product_type === "bundle") {
+          const { data: rows, error: itemsErr } = await supabase.from("bundle_items")
+            .select("included:products!bundle_items_included_product_id_fkey(name,product_type)").eq("bundle_product_id", data.product_id);
+          // Sin la lista, el correo sale igualmente con la guía general del pack.
+          if (itemsErr) console.error("[email-outbox] bundle items", itemsErr.message);
+          const order = ["ebook", "app", "excel"];
+          items = (rows ?? []).map((r: any) => r.included).filter(Boolean)
+            .map((i: any) => ({ name: i.name, kind: i.product_type }))
+            .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.name.localeCompare(b.name, "es"));
+        }
+        return {
+          status: data.status, email: data.email, product_name: product?.name ?? null, slug: product?.slug ?? null,
+          kind: product?.product_type ?? null, items, reference: data.provider_payment_id,
+        };
+      },
+      hasPromoConsent: async (transactionId, email) => {
+        const { data, error } = await supabase.from("purchase_promo_consents")
+          .select("transaction_id").eq("transaction_id", transactionId).eq("email", email).maybeSingle();
+        if (error) throw new Error(`promo: ${error.message}`);
+        return !!data;
       },
       getSale: async (id) => {
         const { data, error } = await supabase.from("purchases")
